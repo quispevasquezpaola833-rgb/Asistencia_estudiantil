@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Justificaciones de Asistencia - Asistec 360</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #F4F7FB; color: #102747; margin: 0; padding: 24px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; background: #102747; color: #FFFFFF; padding: 14px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .topbar a { color: #B9DCF2; text-decoration: none; font-weight: bold; }
+        .card { background: #FFFFFF; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(16, 39, 71, 0.08); }
+        h2 { margin-top: 0; color: #173557; }
+        label { display: block; margin-top: 10px; font-weight: bold; }
+        select, textarea, input[type="file"], input[type="text"] { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #CBD5E1; border-radius: 6px; box-sizing: border-box; }
+        button { background: #173557; color: #FFFFFF; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; margin-top: 12px; font-weight: bold; }
+        button:hover { background: #102747; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #E2E8F0; padding: 10px; text-align: left; vertical-align: top; }
+        th { background: #173557; color: #FFFFFF; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .PENDIENTE { background: #FEF3C7; color: #92400E; }
+        .APROBADA { background: #DCFCE7; color: #166534; }
+        .OBSERVADA { background: #E0F2FE; color: #075985; }
+        .RECHAZADA { background: #FEE2E2; color: #991B1B; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div><strong>Asistec 360</strong> — Justificaciones con Evidencia</div>
+        <div><a href="/">Volver al Panel</a></div>
+    </div>
+
+    <div class="card">
+        <h2>Registrar Solicitud de Justificación</h2>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="crear">
+
+            <label for="registro_id">Registro de asistencia (Falta / Tardanza)</label>
+            <select name="registro_id" id="registro_id" required>
+                <option value="">-- Selecciona un registro --</option>
+                {% for reg in registros_elegibles %}
+                    <option value="{{ reg.id }}">
+                        {{ reg.estudiante }} — {{ reg.sesion.curso.nombre }} ({{ reg.sesion.fecha }}) [{{ reg.get_estado_display }}]
+                    </option>
+                {% endfor %}
+            </select>
+
+            <label for="motivo">Motivo</label>
+            <textarea name="motivo" id="motivo" rows="3" required placeholder="Describe el motivo de la inasistencia o tardanza..."></textarea>
+
+            <label for="evidencia">Evidencia (PDF, imagen o documento)</label>
+            <input type="file" name="evidencia" id="evidencia">
+
+            <button type="submit">Enviar Solicitud</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Solicitudes Registradas y Evaluación</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Estudiante</th>
+                    <th>Curso y Fecha</th>
+                    <th>Motivo y Evidencia</th>
+                    <th>Estado</th>
+                    <th>Evaluación</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sol in solicitudes %}
+                <tr>
+                    <td>{{ sol.registro.estudiante }}</td>
+                    <td>{{ sol.registro.sesion.curso.nombre }}<br><small>{{ sol.registro.sesion.fecha }}</small></td>
+                    <td>
+                        <div>{{ sol.motivo }}</div>
+                        {% if sol.evidencia %}
+                            <div><a href="{{ sol.evidencia.url }}" target="_blank">Ver evidencia</a></div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge {{ sol.estado }}">{{ sol.get_estado_display }}</span>
+                        {% if sol.observacion_revision %}
+                            <div><small>Obs: {{ sol.observacion_revision }}</small></div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="accion" value="evaluar">
+                            <input type="hidden" name="solicitud_id" value="{{ sol.id }}">
+                            <select name="estado">
+                                {% for val, label in estados_solicitud %}
+                                    <option value="{{ val }}" {% if sol.estado == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="observacion_revision" value="{{ sol.observacion_revision|default:'' }}" placeholder="Observación de evaluación...">
+                            <button type="submit">Guardar Evaluación</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">No hay solicitudes de justificación registradas todavía.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

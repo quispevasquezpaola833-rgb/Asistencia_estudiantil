@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel de Asistencia</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f8fafc; margin: 0; padding: 24px; color: #0f172a; }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    .btn { display: inline-block; padding: 8px 14px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; }
+    .btn:hover { background: #1d4ed8; }
+    .btn-sec { background: #475569; }
+    .btn-sec:hover { background: #334155; }
+    .btn-warn { background: #d97706; }
+    .btn-warn:hover { background: #b45309; }
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .pct { font-size: 28px; font-weight: bold; color: #16a34a; margin: 8px 0; }
+    .msg { background: #dcfce7; color: #166534; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>CRM Asistencia Estudiantil</h1>
+      <small>Usuario: {{ request.user.get_full_name|default:request.user.username }} ({{ request.user.get_rol_display }})</small>
+    </div>
+    <div class="actions">
+      <a class="btn btn-warn" href="{% url 'gestionar_justificaciones' %}">
+        Justificaciones ({{ justificaciones_pendientes }})
+      </a>
+      <a class="btn btn-danger" href="{% url 'gestionar_alertas' %}">
+        Alertas Riesgo ({{ alertas_activas }})
+      </a>
+      <a class="btn btn-sec" href="/admin/">Admin</a>
+      <form method="post" action="{% url 'logout' %}" style="display:inline;">
+        {% csrf_token %}
+        <button class="btn" type="submit" style="border:none; cursor:pointer;">Salir</button>
+      </form>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="msg">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="grid">
+    {% for item in resumen_cursos %}
+      <div class="card">
+        <h3>{{ item.curso.nombre }}</h3>
+        <p><small>{{ item.curso.programa.nombre }} · Semestre {{ item.curso.semestre }}</small></p>
+        <div class="pct">{{ item.porcentaje }}% asistencia</div>
+        <p>
+          P: <strong>{{ item.presentes }}</strong> |
+          T: <strong>{{ item.tardanzas }}</strong> |
+          F: <strong>{{ item.faltas }}</strong> |
+          J: <strong>{{ item.justificados }}</strong>
+        </p>
+        <a class="btn" href="{% url 'tomar_asistencia' item.curso.id %}">Tomar Asistencia</a>
+      </div>
+    {% empty %}
+      <p>No hay cursos asignados todavía.</p>
+    {% endfor %}
+  </div>
+</body>
+</html>
