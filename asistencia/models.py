@@ -64,7 +64,6 @@ class SesionClase(models.Model):
         null=True,
         verbose_name='Registrado por'
     )
-    # Soporte QR temporal por sesión (RF-AS11)
     qr_token = models.CharField(
         max_length=64,
         unique=True,
